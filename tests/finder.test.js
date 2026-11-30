@@ -11,6 +11,7 @@ function hospital(overrides = {}) {
   return Object.assign({
     id: 'test-hospital',
     name: 'Test Hospital',
+    city: 'Onitsha',
     area: 'Fegge',
     address: '1 Test Street',
     phone: '+234 80 1234 5678',
@@ -29,6 +30,32 @@ test('validateHospital: accepts a complete record', () => {
 test('validateHospital: reports every missing field', () => {
   const errors = F.validateHospital({}, NOW);
   assert.ok(errors.length >= 6);
+});
+
+test('validateHospital: needs a phone number or a website', () => {
+  const h = hospital();
+  delete h.phone;
+  assert.ok(F.validateHospital(h, NOW).some((e) => e.includes('phone number or an official website')));
+  assert.deepEqual(F.validateHospital(Object.assign(h, { website: 'https://example.org' }), NOW), []);
+});
+
+test('validateHospital: website must be https', () => {
+  assert.ok(F.validateHospital(hospital({ website: 'http://example.org' }), NOW).some((e) => e.includes('https')));
+});
+
+test('validateHospital: unconfirmed entry is valid only with NO equipment claims', () => {
+  const base = hospital({ equipment: [] });
+  delete base.equipmentConfirmedOn;
+  assert.deepEqual(F.validateHospital(base, NOW), []);
+  const claim = Object.assign({}, base, { equipment: ['MRI'] });
+  assert.ok(F.validateHospital(claim, NOW).some((e) => e.includes('confirm it by phone')));
+});
+
+test('isConfirmed: depends on equipmentConfirmedOn', () => {
+  assert.equal(F.isConfirmed(hospital()), true);
+  const h = hospital({ equipment: [] });
+  delete h.equipmentConfirmedOn;
+  assert.equal(F.isConfirmed(h), false);
 });
 
 test('validateHospital: rejects a bad phone number', () => {
@@ -109,6 +136,18 @@ test('filterHospitals: area filter', () => {
   assert.deepEqual(F.filterHospitals(list, { area: 'Fegge' }, NOW).map((h) => h.id), ['a', 'c']);
 });
 
+test('filterHospitals: city filter', () => {
+  const mixed = [hospital({ id: 'x', city: 'Lagos' }), hospital({ id: 'y', city: 'Abuja' })];
+  assert.deepEqual(F.filterHospitals(mixed, { city: 'Lagos' }, NOW).map((h) => h.id), ['x']);
+  assert.deepEqual(F.filterHospitals(mixed, { query: 'abuja' }, NOW).map((h) => h.id), ['y']);
+});
+
+test('filterHospitals: unconfirmed hospitals never match an equipment filter', () => {
+  const u = hospital({ id: 'u', equipment: [] });
+  delete u.equipmentConfirmedOn;
+  assert.deepEqual(F.filterHospitals([u], { equipment: ['X-ray'] }, NOW), []);
+});
+
 test('filterHospitals: equipment must ALL be present', () => {
   assert.deepEqual(F.filterHospitals(list, { equipment: ['X-ray'] }, NOW).map((h) => h.id), ['a', 'c']);
   assert.deepEqual(F.filterHospitals(list, { equipment: ['X-ray', 'CT scan'] }, NOW).map((h) => h.id), ['a']);
@@ -127,6 +166,13 @@ test('filterHospitals: no match returns an empty list', () => {
 });
 
 // ----- sorting and helpers -----
+test('sortHospitals: confirmed hospitals come before unconfirmed ones', () => {
+  const u = hospital({ id: 'u', name: 'Aaa Unconfirmed', equipment: [] });
+  delete u.equipmentConfirmedOn;
+  const c = hospital({ id: 'c', name: 'Zzz Confirmed' });
+  assert.deepEqual(F.sortHospitals([u, c], NOW).map((h) => h.id), ['c', 'u']);
+});
+
 test('sortHospitals: available, then unknown, then busy; input unchanged', () => {
   const before = list.map((h) => h.id).join();
   assert.deepEqual(F.sortHospitals(list, NOW).map((h) => h.id), ['a', 'c', 'b']);
@@ -135,5 +181,6 @@ test('sortHospitals: available, then unknown, then busy; input unchanged', () =>
 
 test('uniqueValues: sorted and de-duplicated', () => {
   assert.deepEqual(F.uniqueValues(list, 'area'), ['Fegge', 'Odoakpu']);
+  assert.deepEqual(F.uniqueValues(list, 'city'), ['Onitsha']);
   assert.deepEqual(F.uniqueValues(list, 'equipment'), ['CT scan', 'Dialysis machine', 'Ultrasound', 'X-ray']);
 });

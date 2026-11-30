@@ -6,12 +6,14 @@
  * {
  *   id: "unique-slug",
  *   name: "Hospital name",
- *   area: "Fegge",                       // neighbourhood or town
+ *   city: "Onitsha",
+ *   area: "Fegge",                       // neighbourhood
  *   address: "Street, Onitsha",          // optional
- *   phone: "+234 ...",                   // the hospital's official line
+ *   phone: "+234 ...",                   // official line (phone and/or website is required)
+ *   website: "https://...",              // optional, the hospital's official website
  *   services: ["Emergency", "Maternity"],
- *   equipment: ["X-ray", "CT scan"],
- *   equipmentConfirmedOn: "2026-11-30",  // date you confirmed the equipment list
+ *   equipment: ["X-ray", "CT scan"],     // only after you confirmed it by phone
+ *   equipmentConfirmedOn: "2026-11-30",  // date you confirmed it. Leave out if NOT confirmed
  *   availability: {                      // optional; changes often
  *     status: "available" | "busy",
  *     confirmedAt: "2026-11-30T09:00:00+01:00",
@@ -49,16 +51,29 @@
 
     if (typeof h.id !== 'string' || !/^[a-z0-9-]+$/.test(h.id)) errors.push('id must be lowercase letters, numbers and dashes');
     if (typeof h.name !== 'string' || h.name.trim() === '') errors.push('name is required');
+    if (typeof h.city !== 'string' || h.city.trim() === '') errors.push('city is required');
     if (typeof h.area !== 'string' || h.area.trim() === '') errors.push('area is required');
-    if (typeof h.phone !== 'string' || !/^\+?[0-9 ()-]{7,20}$/.test(h.phone)) errors.push('phone must look like +234 80 1234 5678');
+
+    var hasPhone = h.phone !== undefined && h.phone !== '';
+    var hasWebsite = h.website !== undefined && h.website !== '';
+    if (!hasPhone && !hasWebsite) errors.push('add a phone number or an official website');
+    if (hasPhone && (typeof h.phone !== 'string' || !/^\+?[0-9 ()-]{7,20}$/.test(h.phone))) errors.push('phone must look like +234 80 1234 5678');
+    if (hasWebsite && (typeof h.website !== 'string' || !/^https:\/\/[^\s]+\.[^\s]+$/.test(h.website))) errors.push('website must start with https://');
+
     if (!isStringArray(h.services)) errors.push('services must be a list of text');
     if (!isStringArray(h.equipment)) errors.push('equipment must be a list of text');
-    if (!isValidDate(h.equipmentConfirmedOn)) {
+
+    if (h.equipmentConfirmedOn === undefined) {
+      // Not confirmed by phone yet: we must not claim any equipment.
+      if (Array.isArray(h.equipment) && h.equipment.length > 0) {
+        errors.push('equipment can only be listed after you confirm it by phone (then add equipmentConfirmedOn)');
+      }
+    } else if (!isValidDate(h.equipmentConfirmedOn)) {
       errors.push('equipmentConfirmedOn must be a date like 2026-11-30');
     } else if (Date.parse(h.equipmentConfirmedOn) > now.getTime() + 24 * 3600 * 1000) {
       errors.push('equipmentConfirmedOn is in the future');
     }
-    if (typeof h.source !== 'string' || h.source.trim() === '') errors.push('source is required (how did you confirm this?)');
+    if (typeof h.source !== 'string' || h.source.trim() === '') errors.push('source is required (how did you find or confirm this?)');
 
     if (h.availability !== undefined) {
       var a = h.availability;
@@ -80,6 +95,11 @@
       if (errors.length) problems[key] = errors;
     });
     return problems;
+  }
+
+  /** True once the equipment list has been confirmed by phone or in person. */
+  function isConfirmed(h) {
+    return !!(h && h.equipmentConfirmedOn);
   }
 
   /**
@@ -120,7 +140,7 @@
 
   /**
    * Filter hospitals.
-   * filters: { query, area, services: [], equipment: [], onlyAvailable }
+   * filters: { query, city, area, services: [], equipment: [], onlyAvailable }
    * Selected services/equipment must ALL be present (you need that machine AND that service).
    */
   function filterHospitals(list, filters, now) {
@@ -131,9 +151,10 @@
 
     return list.filter(function (h) {
       if (query) {
-        var haystack = [h.name, h.area, h.address || ''].join(' ').toLowerCase();
+        var haystack = [h.name, h.city, h.area, h.address || ''].join(' ').toLowerCase();
         if (haystack.indexOf(query) === -1) return false;
       }
+      if (f.city && h.city !== f.city) return false;
       if (f.area && h.area !== f.area) return false;
       if (!includesAll(h.services, services)) return false;
       if (!includesAll(h.equipment, equipment)) return false;
@@ -142,12 +163,18 @@
     });
   }
 
-  var ORDER = { available: 0, unknown: 1, busy: 2 };
+  /** Lower rank = shown first. */
+  function rank(h, now) {
+    var status = availabilityState(h, now).status;
+    if (status === 'available') return 0;
+    if (status === 'busy') return 3;
+    return isConfirmed(h) ? 1 : 2;
+  }
 
-  /** Available first, then unknown, then busy; ties by name. Does not change the input. */
+  /** Available first, then confirmed, then not-yet-confirmed, then busy; ties by name. Input unchanged. */
   function sortHospitals(list, now) {
     return list.slice().sort(function (a, b) {
-      var diff = ORDER[availabilityState(a, now).status] - ORDER[availabilityState(b, now).status];
+      var diff = rank(a, now) - rank(b, now);
       return diff !== 0 ? diff : a.name.localeCompare(b.name);
     });
   }
@@ -165,6 +192,7 @@
     AVAILABILITY_TTL_HOURS: AVAILABILITY_TTL_HOURS,
     validateHospital: validateHospital,
     validateAll: validateAll,
+    isConfirmed: isConfirmed,
     availabilityState: availabilityState,
     ageLabel: ageLabel,
     filterHospitals: filterHospitals,

@@ -12,6 +12,7 @@
     {
       id: 'sample-alpha',
       name: 'Sample Hospital Alpha (fictional)',
+      city: 'Sample City',
       area: 'Sample Area 1',
       address: '1 Example Street',
       phone: '+234 800 000 0001',
@@ -24,6 +25,7 @@
     {
       id: 'sample-beta',
       name: 'Sample Clinic Beta (fictional)',
+      city: 'Sample City',
       area: 'Sample Area 2',
       address: '2 Example Road',
       phone: '+234 800 000 0002',
@@ -36,6 +38,7 @@
     {
       id: 'sample-gamma',
       name: 'Sample Medical Centre Gamma (fictional)',
+      city: 'Second Sample City',
       area: 'Sample Area 1',
       address: '3 Example Avenue',
       phone: '+234 800 000 0003',
@@ -44,6 +47,16 @@
       equipmentConfirmedOn: today,
       availability: { status: 'available', confirmedAt: hoursAgo(20), note: 'Too old to trust (demo)' },
       source: 'Demo data',
+    },
+    {
+      id: 'sample-delta',
+      name: 'Sample Teaching Hospital Delta (fictional)',
+      city: 'Second Sample City',
+      area: 'Sample Area 3',
+      website: 'https://example.com',
+      services: ['Emergency'],
+      equipment: [],
+      source: 'Demo data: from the hospital website, not yet confirmed by phone',
     },
   ];
 })();

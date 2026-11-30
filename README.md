@@ -1,6 +1,6 @@
-# Onitsha Hospital Finder
+# Hospital Finder Nigeria
 
-Helps people in Onitsha find a hospital that has the **services and equipment they need before they
+Helps people in Nigeria find a hospital that has the **services and equipment they need before they
 travel**, so they don't arrive and hear "we can't treat this here".
 
 Plain HTML, CSS and JavaScript, no framework and no server. It runs on free hosting (GitHub Pages).
@@ -16,6 +16,9 @@ Plain HTML, CSS and JavaScript, no framework and no server. It runs on free host
 - Doctor availability is optional and **expires after 6 hours**. After that the site says
   "Availability unknown: call first". It never shows old information as current.
 - The list of hospitals is one file: `data/hospitals.js`.
+- Every hospital is either **confirmed** (you phoned them) or **not yet confirmed by phone**. Unconfirmed
+  hospitals show only what their own website says, never any equipment, and are clearly labelled.
+  The automated tests refuse equipment on an unconfirmed entry.
 
 ## Try it
 
@@ -24,8 +27,8 @@ Open `index.html` in a browser. Add `?demo=1` to the address to see fictional de
 
 ## Add a real hospital
 
-1. Phone the hospital and ask permission, following `docs/CALL-SCRIPT.md`.
-2. Add an entry to `data/hospitals.js` using the template at the top of that file.
+1. Pick a hospital from `docs/CALL-LIST.md`. Phone it and ask permission, following `docs/CALL-SCRIPT.md`.
+2. Add or upgrade its entry in `data/hospitals.js` using the template at the top of that file.
 3. Commit and push. The automated tests check your entry (phone format, dates, duplicates, required
    fields). If something is wrong, the deploy stops and tells you what to fix.
 
@@ -37,8 +40,9 @@ Open `index.html` in a browser. Add `?demo=1` to the address to see fictional de
 | `js/finder.js` | Logic: search, filters, sorting, availability rules, data validation |
 | `data/hospitals.js` | The real hospital list (edit this) |
 | `data/sample.js` | Fictional demo data, only used with `?demo=1` |
-| `tests/` | 24 automated tests, including a check of the real data |
+| `tests/` | 31 automated tests, including a check of the real data |
 | `docs/CALL-SCRIPT.md` | What to ask when you phone a hospital |
+| `docs/CALL-LIST.md` | Hospitals to phone first, starting with Onitsha |
 | `.github/workflows/deploy.yml` | Runs the tests, then publishes to GitHub Pages |
 
 ## Run the tests
@@ -57,7 +61,7 @@ npm test
 
 ## Roadmap
 
-1. **Now:** a confirmed directory for Onitsha, with call and map buttons.
+1. **Now:** a directory of hospitals in Anambra, Port Harcourt, Lagos and Abuja, upgraded from "not yet confirmed" to "confirmed" one phone call at a time, starting with Onitsha.
 2. **Next:** hospitals send updates (a simple form or WhatsApp message that you apply), and a
    "last confirmed" date on every field.
 3. **Later, only if it works:** live availability with a login for hospital staff, which needs a

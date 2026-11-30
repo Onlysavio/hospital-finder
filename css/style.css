@@ -83,6 +83,8 @@ legend { font-weight: 700; margin-bottom: 0.4rem; padding: 0; }
 .badge small { font-weight: 500; }
 .badge.available { background: var(--brand-soft); color: var(--ok); }
 .badge.busy { background: var(--busy-soft); color: var(--busy); }
+.badge.unconfirmed { background: var(--unknown-soft); color: var(--unknown); border: 1px dashed var(--unknown); }
+.warn { background: var(--busy-soft); border-left: 4px solid var(--busy); padding: 0.5rem 0.8rem; border-radius: 6px; margin: 0 0 0.5rem; font-size: 0.95rem; }
 .badge.unknown { background: var(--unknown-soft); color: var(--unknown); }
 .note { font-style: italic; }
 .chips { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }

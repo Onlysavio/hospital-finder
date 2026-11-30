@@ -49,7 +49,7 @@
   function readFilters() {
     return {
       query: $('q').value,
-      area: $('area').value,
+      city: $('city').value,
       services: checked('service'),
       equipment: checked('equipment'),
       onlyAvailable: $('available').checked,
@@ -69,29 +69,46 @@
 
   function card(h, now) {
     var state = Finder.availabilityState(h, now);
+    var confirmed = Finder.isConfirmed(h);
     var age = Finder.ageLabel(state.ageHours);
-    var mapsQuery = encodeURIComponent([h.name, h.address || '', h.area, 'Onitsha'].join(', '));
+    var mapsQuery = encodeURIComponent([h.name, h.address || '', h.area, h.city].join(', '));
     var correction = 'mailto:' + CONTACT_EMAIL + '?subject=' + encodeURIComponent('Correction: ' + h.name);
 
+    var badge = confirmed
+      ? el('div', { class: 'badge ' + state.status }, [
+          el('span', {}, STATUS_TEXT[state.status]),
+          state.status !== 'unknown' && age ? el('small', {}, ' · confirmed ' + age) : null,
+        ])
+      : el('div', { class: 'badge unconfirmed' }, 'Not yet confirmed by phone');
+
+    var detail = confirmed
+      ? [
+          el('h3', {}, 'Equipment'),
+          h.equipment.length ? chips(h.equipment) : el('p', { class: 'muted' }, 'None listed.'),
+          el('p', { class: 'muted small' }, 'Equipment last confirmed on ' + h.equipmentConfirmedOn + '.'),
+        ]
+      : [
+          el('h3', {}, 'Equipment'),
+          el('p', { class: 'warn' }, 'Not confirmed. Call and ask whether the machine you need is working before you travel.'),
+        ];
+
+    var buttons = [];
+    if (h.phone) buttons.push(el('a', { class: 'btn', href: 'tel:' + h.phone.replace(/[^+\d]/g, '') }, 'Call ' + h.phone));
+    if (h.website) buttons.push(el('a', { class: 'btn' + (h.phone ? ' secondary' : ''), href: h.website, target: '_blank', rel: 'noopener noreferrer' }, 'Official website'));
+    buttons.push(el('a', { class: 'btn secondary', href: 'https://www.google.com/maps/search/?api=1&query=' + mapsQuery, target: '_blank', rel: 'noopener noreferrer' }, 'Open in Maps'));
+    buttons.push(el('a', { class: 'link', href: correction }, 'Report a correction'));
+
     return el('article', { class: 'card' }, [
-      el('div', { class: 'badge ' + state.status }, [
-        el('span', {}, STATUS_TEXT[state.status]),
-        state.status !== 'unknown' && age ? el('small', {}, ' · confirmed ' + age) : null,
-      ]),
+      badge,
       el('h2', {}, h.name),
-      el('p', { class: 'muted' }, [h.area, h.address ? ', ' + h.address : ''].join('')),
+      el('p', { class: 'muted' }, [h.city, ', ', h.area, h.address ? ', ' + h.address : ''].join('')),
       state.note ? el('p', { class: 'note' }, state.note) : null,
-      el('h3', {}, 'Services'),
-      chips(h.services),
-      el('h3', {}, 'Equipment'),
-      chips(h.equipment),
-      el('p', { class: 'muted small' }, 'Equipment last confirmed on ' + h.equipmentConfirmedOn + '.'),
-      el('div', { class: 'actions' }, [
-        el('a', { class: 'btn', href: 'tel:' + h.phone.replace(/[^+\d]/g, '') }, 'Call ' + h.phone),
-        el('a', { class: 'btn secondary', href: 'https://www.google.com/maps/search/?api=1&query=' + mapsQuery, target: '_blank', rel: 'noopener noreferrer' }, 'Open in Maps'),
-        el('a', { class: 'link', href: correction }, 'Report a correction'),
-      ]),
-    ]);
+      h.services.length ? el('h3', {}, confirmed ? 'Services' : 'Services (from the hospital\'s own website)') : null,
+      h.services.length ? chips(h.services) : null,
+    ].concat(detail, [
+      el('p', { class: 'muted small' }, 'Source: ' + h.source),
+      el('div', { class: 'actions' }, buttons),
+    ]));
   }
 
   function render() {
@@ -126,8 +143,8 @@
   // ----- start -----
   buildChecks('services', Finder.uniqueValues(hospitals, 'services'), 'service');
   buildChecks('equipment', Finder.uniqueValues(hospitals, 'equipment'), 'equipment');
-  Finder.uniqueValues(hospitals, 'area').forEach(function (area) {
-    $('area').appendChild(el('option', { value: area }, area));
+  Finder.uniqueValues(hospitals, 'city').forEach(function (city) {
+    $('city').appendChild(el('option', { value: city }, city));
   });
 
   $('filters').addEventListener('input', render);

@@ -27,10 +27,14 @@ If they say **no**, thank them and do not list the hospital.
 
 ## How to write it into `data/hospitals.js`
 
+If the hospital is already listed as "not yet confirmed", edit that entry: fill in `equipment`, add
+`equipmentConfirmedOn`, and replace `source` with how you confirmed it. Otherwise add a new entry:
+
 ```js
 {
   id: "hospital-name-area",
   name: "Hospital name",
+  city: "Onitsha",
   area: "Fegge",
   address: "Street, Onitsha",
   phone: "+234 80 0000 0000",
